@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auto-Briq: IoT-Enabled Briquette System Dashboard</title>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Chart.js (global Chart object) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --primary: #0A8F08;
+      --primary-light: #4CAF50;
+      --primary-dark: #086B06;
+      --secondary: #FF6B35;
+      --accent: #00BCD4;
+      --dark: #1A1F36;
+      --dark-light: #2D3748;
+      --light: #F7FAFC;
+      --gray: #718096;
+      --gray-light: #E2E8F0;
+      --danger: #E53E3E;
+      --warning: #DD6B20;
+      --success: #38A169;
+      --info: #3182CE;
+
+      --card-radius: 16px;
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.07), 0 1px 3px rgba(0, 0, 0, 0.06);
+      --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1), 0 4px 6px rgba(0, 0, 0, 0.05);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
+      color: var(--dark);
+      line-height: 1.6;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .dashboard { max-width: 1400px; margin: 0 auto; }
+
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+      padding: 30px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      border-radius: var(--card-radius);
+      color: white;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .logo-container { display: flex; align-items: center; justify-content: center; margin-bottom: 20px; }
+    .logo-icon {
+      background: white;
+      width: 60px;
+      height: 60px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    .logo-icon i {
+      font-size: 1.8rem;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .header h1 { font-size: 2.5rem; font-weight: 700; margin-bottom: 10px; }
+    .status-indicator {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.2);
+      padding: 10px 24px;
+      border-radius: 50px;
+      backdrop-filter: blur(10px);
+    }
+    .status-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #CBD5E0; margin-right: 12px; position: relative;
+    }
+    .status-dot::after {
+      content: '';
+      position: absolute; top: -4px; left: -4px; right: -4px; bottom: -4px;
+      border-radius: 50%;
+      background: inherit;
+      opacity: 0.3;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0% { transform: scale(0.8); opacity: 0.5; }
+      70% { transform: scale(1.2); opacity: 0; }
+      100% { transform: scale(1.2); opacity: 0; }
+    }
+
+    .process-flow-section,
+    .sensor-logs-section,
+    .history-section {
+      background: white;
+      border-radius: var(--card-radius);
+      padding: 30px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--gray-light);
+      margin-top: 30px;
+    }
+    .process-flow-section { margin-top: 0; }
+
+    .section-title {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--dark);
+      margin-bottom: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .section-title div { display: flex; align-items: center; }
+    .section-title i {
+      margin-right: 12px;
+      color: var(--primary);
+      background: rgba(10, 143, 8, 0.1);
+      padding: 10px;
+      border-radius: 10px;
+    }
+    .section-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+    .period-info {
+      font-size: 0.9rem;
+      color: var(--gray);
+      margin-left: 10px;
+      padding: 5px 10px;
+      background: var(--light);
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    .process-flow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      margin-bottom: 40px;
+    }
+    .process-flow::before {
+      content: '';
+      position: absolute;
+      top: 50px;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--primary) 0%, var(--primary-light) 100%);
+      z-index: 1;
+      border-radius: 2px;
+    }
+    .process-stage {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      width: 180px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .process-stage:hover:not(.active) { transform: translateY(-5px); }
+
+    .stage-icon-container {
+      width: 100px; height: 100px; border-radius: 50%;
+      background: white;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 20px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+      border: 4px solid white;
+      transition: var(--transition);
+    }
+    .process-stage.active .stage-icon-container {
+      transform: scale(1.1);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
+    }
+
+    .stage-icon {
+      width: 60px; height: 60px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 1.5rem;
+    }
+    .stage-1 .stage-icon { background: linear-gradient(135deg, #2196F3 0%, #21CBF3 100%); }
+    .stage-2 .stage-icon { background: linear-gradient(135deg, #9C27B0 0%, #E040FB 100%); }
+    .stage-3 .stage-icon { background: linear-gradient(135deg, #FF9800 0%, #FFB74D 100%); }
+    .stage-4 .stage-icon { background: linear-gradient(135deg, #4CAF50 0%, #8BC34A 100%); }
+
+    .stage-info h3 { font-size: 1.2rem; font-weight: 600; margin-bottom: 8px; color: var(--dark); }
+
+    .stage-progress {
+      width: 80%;
+      height: 6px;
+      background: var(--gray-light);
+      border-radius: 3px;
+      margin: 15px auto 0;
+      overflow: hidden;
+    }
+    .stage-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary) 0%, var(--primary-light) 100%);
+      border-radius: 3px;
+      transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+      width: 0%;
+    }
+    .flow-arrow { font-size: 2rem; color: var(--primary); margin: 0 10px; opacity: 0.7; }
+
+    .monitoring-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 30px;
+      margin-top: 40px;
+    }
+    .monitoring-card {
+      background: white;
+      border-radius: var(--card-radius);
+      padding: 25px;
+      box-shadow: var(--shadow-md);
+      transition: var(--transition);
+      border: 1px solid var(--gray-light);
+      cursor: pointer;
+    }
+    .monitoring-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg); }
+    .monitoring-header { display: flex; align-items: center; margin-bottom: 20px; }
+    .monitoring-icon {
+      width: 60px; height: 60px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      margin-right: 15px; color: white; font-size: 1.5rem;
+    }
+    .moisture .monitoring-icon { background: linear-gradient(135deg, var(--info) 0%, #63B3ED 100%); }
+    .rate .monitoring-icon { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%); }
+    .weight .monitoring-icon { background: linear-gradient(135deg, var(--secondary) 0%, #FF9E6D 100%); }
+
+    .monitoring-info h3 { font-size: 1.3rem; font-weight: 600; color: var(--dark); margin-bottom: 5px; }
+    .monitoring-value {
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: var(--dark);
+      text-align: center;
+      margin: 15px 0;
+    }
+    .monitoring-unit { font-size: 1rem; color: var(--gray); margin-left: 5px; }
+
+    .monitoring-trend {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--success);
+      font-size: 0.9rem;
+      margin-top: 10px;
+      min-height: 18px;
+    }
+    .monitoring-trend.down { color: var(--danger); }
+    .monitoring-trend.warning { color: var(--warning); }
+    .monitoring-trend i { margin-right: 5px; }
+
+    .time-filter {
+      display: flex; gap: 5px; background: var(--light);
+      padding: 5px; border-radius: 10px;
+    }
+    .time-filter-btn {
+      padding: 8px 16px;
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: var(--transition);
+      color: var(--gray);
+    }
+    .time-filter-btn.active { background: var(--primary); color: white; }
+    .time-filter-btn:hover:not(.active) { background: var(--gray-light); }
+
+    .charts-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 30px;
+      margin-top: 20px;
+    }
+    .chart-card {
+      background: white;
+      border-radius: var(--card-radius);
+      padding: 25px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--gray-light);
+      transition: var(--transition);
+    }
+    .chart-card:hover { box-shadow: var(--shadow-md); }
+    .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 12px; }
+    .chart-title { font-size: 1.2rem; font-weight: 600; color: var(--dark); }
+    .chart-value {
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+    .value-good { background: rgba(56, 161, 105, 0.1); color: var(--success); }
+    .value-warning { background: rgba(221, 107, 32, 0.1); color: var(--warning); }
+    .value-danger { background: rgba(229, 62, 62, 0.1); color: var(--danger); }
+
+    .chart-container { position: relative; height: 250px; width: 100%; }
+
+    .logs-table-container { margin-top: 30px; overflow-x: auto; }
+    .logs-table { width: 100%; border-collapse: collapse; margin-top: 20px; min-width: 720px; }
+    .logs-table th {
+      text-align: left;
+      padding: 15px;
+      background: var(--light);
+      color: var(--dark);
+      font-weight: 600;
+      border-bottom: 2px solid var(--gray-light);
+    }
+    .logs-table td { padding: 15px; border-bottom: 1px solid var(--gray-light); }
+    .logs-table tr:hover { background: var(--light); }
+
+    .sensor-value {
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      display: inline-block;
+    }
+
+    .history-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    .history-table th {
+      text-align: left;
+      padding: 15px;
+      background: var(--light);
+      color: var(--dark);
+      font-weight: 600;
+      border-bottom: 2px solid var(--gray-light);
+    }
+    .history-table td { padding: 15px; border-bottom: 1px solid var(--gray-light); }
+    .history-table tr:hover { background: var(--light); }
+
+    .status-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+    .status-completed { background: rgba(56, 161, 105, 0.1); color: var(--success); }
+    .status-processing { background: rgba(49, 130, 206, 0.1); color: var(--info); }
+    .quantity-value { font-weight: 600; color: var(--primary); }
+
+    .notification {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: white;
+      padding: 16px 20px;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      z-index: 9999;
+      max-width: 420px;
+      animation: slideInRight 0.3s ease;
+      border-left: 4px solid var(--success);
+    }
+    .notification.danger { border-left-color: var(--danger); }
+    .notification.info { border-left-color: var(--info); }
+    .notification.warning { border-left-color: var(--warning); }
+
+    .notification-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 1.2rem;
+      background: var(--success);
+    }
+    .notification.danger .notification-icon { background: var(--danger); }
+    .notification.info .notification-icon { background: var(--info); }
+    .notification.warning .notification-icon { background: var(--warning); }
+
+    .notification-content { flex: 1; font-weight: 500; }
+    .notification-close {
+      background: transparent;
+      border: none;
+      color: var(--gray);
+      cursor: pointer;
+      padding: 5px;
+      font-size: 1rem;
+      transition: var(--transition);
+    }
+    .notification-close:hover { color: var(--dark); }
+
+    @keyframes slideInRight {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    @media (max-width: 1200px) {
+      .process-flow { flex-wrap: wrap; justify-content: center; }
+      .process-flow::before { display: none; }
+      .flow-arrow { display: none; }
+      .process-stage { margin: 20px; }
+      .charts-container { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 768px) {
+      body { padding: 15px; }
+      .header h1 { font-size: 2rem; }
+      .monitoring-grid { grid-template-columns: 1fr; }
+      .process-stage { width: 140px; }
+      .stage-icon-container { width: 80px; height: 80px; }
+      .stage-icon { width: 50px; height: 50px; font-size: 1.2rem; }
+      .section-title { flex-direction: column; align-items: flex-start; gap: 15px; }
+      .time-filter { align-self: stretch; justify-content: center; }
+    }
+
+    @media (max-width: 480px) {
+      .process-stage { width: 100%; margin: 15px 0; }
+      .monitoring-value { font-size: 2rem; }
+      .charts-container { grid-template-columns: 1fr; }
+      .chart-card { padding: 15px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="dashboard">
+    <!-- Header -->
+    <div class="header">
+      <div class="logo-container">
+        <div class="logo-icon"><i class="fas fa-recycle"></i></div>
+        <div><h1>Auto-Briq Production Dashboard</h1></div>
+      </div>
+      <div class="status-indicator">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">Connecting to Firebase...</span>
+      </div>
+    </div>
+
+    <!-- Process Flow & Monitoring -->
+    <div class="process-flow-section">
+      <h2 class="section-title">
+        <div><i class="fas fa-project-diagram"></i>Production Process Flow</div>
+        <div class="section-controls">
+          <span class="period-info" id="processInfo">Realtime progress (from Firebase)</span>
+        </div>
+      </h2>
+
+      <div class="process-flow">
+        <div class="process-stage stage-1 active" data-stage="1">
+          <div class="stage-icon-container">
+            <div class="stage-icon"><i class="fas fa-blender"></i></div>
+          </div>
+          <div class="stage-info"><h3>Mixing Stage</h3></div>
+          <div class="stage-progress"><div class="stage-progress-fill" id="stage1-progress"></div></div>
+        </div>
+
+        <div class="flow-arrow"><i class="fas fa-arrow-right"></i></div>
+
+        <div class="process-stage stage-2" data-stage="2">
+          <div class="stage-icon-container">
+            <div class="stage-icon"><i class="fas fa-fill-drip"></i></div>
+          </div>
+          <div class="stage-info"><h3>Dispensing Stage</h3></div>
+          <div class="stage-progress"><div class="stage-progress-fill" id="stage2-progress"></div></div>
+        </div>
+
+        <div class="flow-arrow"><i class="fas fa-arrow-right"></i></div>
+
+        <div class="process-stage stage-3" data-stage="3">
+          <div class="stage-icon-container">
+            <div class="stage-icon"><i class="fas fa-compress-arrows-alt"></i></div>
+          </div>
+          <div class="stage-info"><h3>Extrusion Stage</h3></div>
+          <div class="stage-progress"><div class="stage-progress-fill" id="stage3-progress"></div></div>
+        </div>
+
+        <div class="flow-arrow"><i class="fas fa-arrow-right"></i></div>
+
+        <div class="process-stage stage-4" data-stage="4">
+          <div class="stage-icon-container">
+            <div class="stage-icon"><i class="fas fa-cut"></i></div>
+          </div>
+          <div class="stage-info"><h3>Cutting Stage</h3></div>
+          <div class="stage-progress"><div class="stage-progress-fill" id="stage4-progress"></div></div>
+        </div>
+      </div>
+
+      <!-- Monitoring Cards -->
+      <div class="monitoring-grid">
+        <div class="monitoring-card moisture" id="moistureCard">
+          <div class="monitoring-header">
+            <div class="monitoring-icon"><i class="fas fa-tint"></i></div>
+            <div class="monitoring-info"><h3>Moisture Content</h3></div>
+          </div>
+          <div class="monitoring-value" id="moistureValue">--<span class="monitoring-unit">%</span></div>
+        </div>
+
+        <div class="monitoring-card rate" id="rateCard">
+          <div class="monitoring-header">
+            <div class="monitoring-icon"><i class="fas fa-chart-line"></i></div>
+            <div class="monitoring-info"><h3>Production Rate</h3></div>
+          </div>
+          <div class="monitoring-value" id="rateValue">--<span class="monitoring-unit">/hr</span></div>
+        </div>
+
+        <div class="monitoring-card weight" id="weightCard">
+          <div class="monitoring-header">
+            <div class="monitoring-icon"><i class="fas fa-weight-hanging"></i></div>
+            <div class="monitoring-info"><h3>Raw Materials</h3></div>
+          </div>
+          <div class="monitoring-value" id="materialsValue">--<span class="monitoring-unit">kg</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sensor Logs Section -->
+    <div class="sensor-logs-section">
+      <h2 class="section-title">
+        <div><i class="fas fa-chart-bar"></i>Sensor Logs & Analytics</div>
+        <div class="section-controls">
+          <div class="time-filter">
+            <button class="time-filter-btn active" data-period="daily" data-info="Today's data">
+              <i class="fas fa-calendar-day"></i> Daily
+            </button>
+            <button class="time-filter-btn" data-period="weekly" data-info="Last 7 days of data">
+              <i class="fas fa-calendar-week"></i> Weekly
+            </button>
+            <button class="time-filter-btn" data-period="monthly" data-info="Last 30 days of data">
+              <i class="fas fa-calendar-alt"></i> Monthly
+            </button>
+          </div>
+          <span class="period-info" id="periodInfo">Today's data</span>
+        </div>
+      </h2>
+
+      <div class="charts-container">
+        <div class="chart-card">
+          <div class="chart-header">
+            <h3 class="chart-title">Moisture Content Trend</h3>
+            <span class="chart-value value-good" id="moistureChartValue">--%</span>
+          </div>
+          <div class="chart-container"><canvas id="moistureChart"></canvas></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <h3 class="chart-title">Production Rate</h3>
+            <span class="chart-value value-good" id="productionChartValue">--/hr</span>
+          </div>
+          <div class="chart-container"><canvas id="productionChart"></canvas></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <h3 class="chart-title">Raw Materials Consumption</h3>
+            <span class="chart-value value-warning" id="materialsChartValue">--kg</span>
+          </div>
+          <div class="chart-container"><canvas id="materialsChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="logs-table-container">
+        <h3 class="section-title">
+          <div><i class="fas fa-clipboard-list"></i>Recent Sensor Readings</div>
+          <div class="section-controls">
+            <span class="period-info" id="logsInfo">Latest logs (from Firebase)</span>
+          </div>
+        </h3>
+        <table class="logs-table">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Moisture Content (%)</th>
+              <th>Production Rate (/hr)</th>
+              <th>Raw Materials (kg)</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="sensorLogsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Production History -->
+    <div class="history-section">
+      <h2 class="section-title"><i class="fas fa-history"></i>Production History</h2>
+      <table class="history-table">
+        <thead>
+          <tr>
+            <th>Batch ID</th>
+            <th>Date & Time</th>
+            <th>Quantity</th>
+            <th>Duration</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody">
+          <tr><td colspan="5" style="color:#718096;">Waiting for Firebase history…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===================== FIREBASE + DASHBOARD LOGIC ===================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
+    import { getAnalytics, logEvent } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-analytics.js";
+    import {
+      getDatabase, ref, onValue,
+      query, orderByChild, startAt, limitToLast
+    } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA6tctX4ViUbW7bjf_tggAzR1i3DE8LgNs",
+      authDomain: "auto-briq-f.firebaseapp.com",
+      databaseURL: "https://auto-briq-f-default-rtdb.asia-southeast1.firebasedatabase.app/",
+      projectId: "auto-briq-f",
+      storageBucket: "auto-briq-f.firebasestorage.app",
+      messagingSenderId: "377194589134",
+      appId: "1:377194589134:web:0f6e2b871a1c27be14d99f",
+      measurementId: "G-HXLQ3FZ5Y6"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const analytics = getAnalytics(app);
+    const db = getDatabase(app);
+
+    // ===================== Paths =====================
+    const currentRef  = ref(db, "autobriq/current");
+    const logsBaseRef = ref(db, "autobriq/logs");
+    const historyRef  = ref(db, "autobriq/history");
+
+    // ===================== QUICK TEST: LOGS RAW LISTENER =====================
+  onValue(logsBaseRef, (snap) => {
+  console.log("LOGS SNAP EXISTS?", snap.exists());
+
+  const v = snap.val();
+  console.log("LOGS RAW:", v);
+
+  const tbody = document.getElementById("sensorLogsBody");
+  if (!tbody) {
+    console.error("sensorLogsBody not found in HTML");
+    return;
+  }
+
+  if (!v) {
+    tbody.innerHTML = `<tr><td colspan="5" style="color:#718096;">logs is empty or not readable</td></tr>`;
+    return;
+  }
+
+  const arr = Object.entries(v).map(([id, o]) => ({ id, ...o }));
+  arr.sort((a,b)=>Number(b.ts ?? 0) - Number(a.ts ?? 0)); // newest first
+
+  const show = arr.slice(0, 8);
+
+  tbody.innerHTML = show.map((l) => {
+    const ts = Number(l.ts ?? 0);
+    const moisture = Number(l.moisture ?? 0);
+    const rate = Number(l.rate ?? 0);
+    const materialsKg = Number(l.materialsKg ?? 0);
+
+    return `
+      <tr>
+        <td><strong>${ts ? fmtTime(ts) : "--"}</strong></td>
+        <td>${moisture.toFixed(1)}%</td>
+        <td>${Math.round(rate)}/hr</td>
+        <td>${materialsKg.toFixed(1)}kg</td>
+        <td>OK</td>
+      </tr>
+    `;
+  }).join("");
+}, (err) => {
+  console.error("LOGS READ ERROR:", err);
+});
+
+    // ===================== Helpers =====================
+    function showNotification(message, type = "info") {
+      const notification = document.createElement("div");
+      notification.className = `notification ${type}`;
+      notification.innerHTML = `
+        <div class="notification-icon">
+          <i class="fas fa-${
+            type === "success" ? "check-circle" :
+            type === "danger"  ? "exclamation-circle" :
+            type === "warning" ? "exclamation-triangle" : "info-circle"
+          }"></i>
+        </div>
+        <div class="notification-content">${message}</div>
+        <button class="notification-close"><i class="fas fa-times"></i></button>
+      `;
+      document.body.appendChild(notification);
+
+      notification.querySelector(".notification-close").addEventListener("click", () => notification.remove());
+      setTimeout(() => { if (notification.parentNode) notification.remove(); }, 4500);
+    }
+
+    function setStatus(state, text) {
+      const dot = document.getElementById("statusDot");
+      const label = document.getElementById("statusText");
+      label.textContent = text;
+
+      if (state === "connected") dot.style.background = "#68D391";
+      else if (state === "warning") dot.style.background = "#F6AD55";
+      else if (state === "stopped") dot.style.background = "#FC8181";
+      else dot.style.background = "#CBD5E0";
+    }
+
+    function clampPercent(x) {
+      const n = Number(x);
+      if (Number.isNaN(n)) return 0;
+      return Math.max(0, Math.min(100, n));
+    }
+
+    function fmtTime(ts) {
+      const d = new Date(ts);
+      return d.toLocaleString([], { year:"numeric", month:"short", day:"2-digit", hour:"2-digit", minute:"2-digit" });
+    }
+
+    // ✅ Robust number parsing (fixes rate not showing when value is "150/hr" or key is different)
+    function numFromAny(v) {
+      if (typeof v === "number") return Number.isFinite(v) ? v : null;
+      if (typeof v === "string") {
+        const n = parseFloat(v); // pulls 150 from "150/hr"
+        return Number.isFinite(n) ? n : null;
+      }
+      return null;
+    }
+
+    function pickField(obj, keys) {
+      for (const k of keys) {
+        if (obj && Object.prototype.hasOwnProperty.call(obj, k)) return obj[k];
+      }
+      return undefined;
+    }
+
+    // ===================== Charts =====================
+    let moistureChart, productionChart, materialsChart;
+
+    function createCharts() {
+      const ctx1 = document.getElementById("moistureChart").getContext("2d");
+      const ctx2 = document.getElementById("productionChart").getContext("2d");
+      const ctx3 = document.getElementById("materialsChart").getContext("2d");
+
+      moistureChart = new Chart(ctx1, {
+        type: "line",
+        data: { labels: [], datasets: [{ label: "Moisture (%)", data: [], borderWidth: 3, fill: true, tension: 0.35 }] },
+        options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: "nearest" } }
+      });
+
+      productionChart = new Chart(ctx2, {
+        type: "bar",
+        data: { labels: [], datasets: [{ label: "Production (/hr)", data: [], borderWidth: 1, borderRadius: 4 }] },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      materialsChart = new Chart(ctx3, {
+        type: "line",
+        data: { labels: [], datasets: [{ label: "Materials (kg)", data: [], borderWidth: 3, fill: true, tension: 0.35 }] },
+        options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: "nearest" } }
+      });
+    }
+
+    function updateChartsFromBuckets(labels, moistureArr, rateArr, materialsArr) {
+      moistureChart.data.labels = labels;
+      moistureChart.data.datasets[0].data = moistureArr;
+      moistureChart.update();
+
+      productionChart.data.labels = labels;
+      productionChart.data.datasets[0].data = rateArr;
+      productionChart.update();
+
+      materialsChart.data.labels = labels;
+      materialsChart.data.datasets[0].data = materialsArr;
+      materialsChart.update();
+    }
+
+    function mean(arr) {
+      const clean = arr.filter(v => typeof v === "number" && !Number.isNaN(v));
+      if (clean.length === 0) return null;
+      return clean.reduce((a,b)=>a+b,0)/clean.length;
+    }
+
+    function buildBuckets(period, logs) {
+      const now = Date.now();
+      const labels = [];
+      const buckets = [];
+
+      if (period === "daily") {
+        const start = now - 24*60*60*1000;
+        for (let i = 0; i < 24; i += 4) {
+          const t0 = start + i*60*60*1000;
+          const t1 = t0 + 4*60*60*1000;
+          const hh = new Date(t0).getHours().toString().padStart(2,"0");
+          labels.push(`${hh}:00`);
+          buckets.push({ t0, t1, items: [] });
+        }
+      } else if (period === "weekly") {
+        const start = now - 7*24*60*60*1000;
+        for (let i = 0; i < 7; i++) {
+          const t0 = start + i*24*60*60*1000;
+          const t1 = t0 + 24*60*60*1000;
+          labels.push(new Date(t0).toLocaleDateString([], { weekday: "short" }));
+          buckets.push({ t0, t1, items: [] });
+        }
+      } else {
+        const start = now - 30*24*60*60*1000;
+        const spans = [0, 7, 14, 21, 30];
+        for (let i = 0; i < 4; i++) {
+          const t0 = start + spans[i]*24*60*60*1000;
+          const t1 = start + spans[i+1]*24*60*60*1000;
+          labels.push(`Week ${i+1}`);
+          buckets.push({ t0, t1, items: [] });
+        }
+      }
+
+      for (const l of logs) {
+        const ts = Number(l.ts);
+        if (!ts) continue;
+        const b = buckets.find(bk => ts >= bk.t0 && ts < bk.t1);
+        if (b) b.items.push(l);
+      }
+
+      const moistureArr = [];
+      const rateArr = [];
+      const materialsArr = [];
+
+      for (const b of buckets) {
+        const m = mean(b.items.map(x => Number(x.moisture)));
+        const r = mean(b.items.map(x => Number(x.rate)));
+        const last = b.items.slice().sort((a,b)=>Number(a.ts)-Number(b.ts)).pop();
+        const mat = last ? Number(last.materialsKg) : null;
+
+        moistureArr.push(m == null ? null : Number(m.toFixed(1)));
+        rateArr.push(r == null ? null : Math.round(r));
+        materialsArr.push(mat == null ? null : Number(mat.toFixed(1)));
+      }
+
+      return { labels, moistureArr, rateArr, materialsArr };
+    }
+
+    // ===================== CURRENT listener =====================
+    onValue(currentRef, (snap) => {
+      const data = snap.val();
+      if (!data) {
+        setStatus("warning", "Connected to Firebase • No current data yet (/autobriq/current is empty)");
+        return;
+      }
+
+      setStatus("connected", "System Online • Live data from Firebase");
+  // ✅ UPDATE FLOW FIRST (para sure na gumagalaw kahit may error sa ibang part)
+  const p = data.stageProgress || data; // support: stageProgress.stage1..4 OR top-level stage1..4
+  document.getElementById("stage1-progress").style.width = `${clampPercent(p.stage1)}%`;
+  document.getElementById("stage2-progress").style.width = `${clampPercent(p.stage2)}%`;
+  document.getElementById("stage3-progress").style.width = `${clampPercent(p.stage3)}%`;
+  document.getElementById("stage4-progress").style.width = `${clampPercent(p.stage4)}%`;
+
+      // ✅ Support alternate key names (if your ESP32 uses different JSON keys)
+      const moistureRaw = pickField(data, ["moisture", "moisturePct", "moisturePercent", "mc"]);
+      const rateRaw     = pickField(data, ["rate", "productionRate", "prodRate", "ratePerHour", "rate_hr"]);
+      const matRaw      = pickField(data, ["materialsKg", "materials", "rawMaterialsKg", "weightKg", "kg"]);
+
+      const moisture = numFromAny(moistureRaw) ?? 0;
+      const rate = numFromAny(rateRaw);              // can be null if missing/invalid
+      const materialsKg = numFromAny(matRaw) ?? 0;
+
+      // ✅ Display safely: if rate is missing, show "--"
+      document.getElementById("moistureValue").innerHTML =
+        `${moisture.toFixed(1)}<span class="monitoring-unit">%</span>`;
+
+      document.getElementById("rateValue").innerHTML =
+        `${rate == null ? "--" : Math.round(rate)}<span class="monitoring-unit">/hr</span>`;
+
+      document.getElementById("materialsValue").innerHTML =
+        `${materialsKg.toFixed(1)}<span class="monitoring-unit">kg</span>`;
+
+      const mC = classifyMoisture(moisture);
+      const rC = classifyRate(rate == null ? 0 : rate);
+      const wC = classifyMaterials(materialsKg);
+
+      //const moistureTrend = document.getElementById("moistureTrend");
+      //moistureTrend.className = `monitoring-trend ${mC.trendCls}`;
+      //moistureTrend.innerHTML = `<i class="fas fa-${mC.trendCls ? "exclamation-circle" : "check-circle"}"></i> <span>${mC.trendText}</span>`;
+
+      //const rateTrend = document.getElementById("rateTrend");
+      //rateTrend.className = `monitoring-trend ${rate == null ? "warning" : rC.trendCls}`;
+      //rateTrend.innerHTML =
+        //rate == null
+          //? `<i class="fas fa-exclamation-circle"></i> <span>No rate data found (check JSON key)</span>`
+          //: `<i class="fas fa-${rC.trendCls ? "exclamation-circle" : "check-circle"}"></i> <span>${rC.trendText}</span>`;
+
+      //const materialsTrend = document.getElementById("materialsTrend");
+      //materialsTrend.className = `monitoring-trend ${wC.trendCls}`;
+      //materialsTrend.innerHTML = `<i class="fas fa-${wC.trendCls ? "exclamation-triangle" : "check-circle"}"></i> <span>${wC.trendText}</span>`;
+
+      const moistureBadge = document.getElementById("moistureChartValue");
+      moistureBadge.textContent = `${moisture.toFixed(1)}%`;
+      moistureBadge.className = `chart-value ${mC.cls}`;
+
+      const rateBadge = document.getElementById("productionChartValue");
+      rateBadge.textContent = `${rate == null ? "--" : Math.round(rate)}/hr`;
+      rateBadge.className = `chart-value ${rate == null ? "value-warning" : rC.cls}`;
+
+      const matBadge = document.getElementById("materialsChartValue");
+      matBadge.textContent = `${materialsKg.toFixed(1)}kg`;
+      matBadge.className = `chart-value ${wC.cls}`;
+
+
+      // Optional debug (uncomment if needed)
+      // console.log("CURRENT:", data);
+      // console.log("rateRaw:", rateRaw, "rateParsed:", rate);
+
+      try {
+        logEvent(analytics, "dashboard_current_update", {
+          moisture: Number(moisture.toFixed(1)),
+          rate: rate == null ? -1 : Math.round(rate),
+          materialsKg: Number(materialsKg.toFixed(1))
+        });
+      } catch {}
+    }, (err) => {
+      setStatus("warning", "Firebase error: check databaseURL / rules");
+      console.error(err);
+    });
+
+    // ===================== Logs listener (daily/weekly/monthly) =====================
+    let currentPeriod = "daily";
+    let unsubscribeLogs = null;
+
+    function periodCutoffMs(period) {
+      const now = Date.now();
+      if (period === "daily") return now - 24*60*60*1000;
+      if (period === "weekly") return now - 7*24*60*60*1000;
+      return now - 30*24*60*60*1000;
+    }
+
+    function renderLogsTable(items) {
+      const tbody = document.getElementById("sensorLogsBody");
+      if (!items || items.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="color:#718096;">No logs available for this period.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = items.map((l) => {
+        const moisture = Number(l.moisture ?? 0);
+        const rate = Number(l.rate ?? 0);
+        const materialsKg = Number(l.materialsKg ?? 0);
+
+        const mC = classifyMoisture(moisture);
+        const rC = classifyRate(rate);
+        const wC = classifyMaterials(materialsKg);
+
+        const badge =
+          mC.cls === "value-danger" ? "status-processing" :
+          mC.cls === "value-warning" ? "status-processing" : "status-completed";
+
+        return `
+          <tr>
+            <td><strong>${fmtTime(Number(l.ts))}</strong></td>
+            <td><span class="sensor-value ${mC.cls}">${moisture.toFixed(1)}%</span></td>
+            <td><span class="sensor-value ${rC.cls}">${Math.round(rate)}/hr</span></td>
+            <td><span class="sensor-value ${wC.cls}">${materialsKg.toFixed(1)}kg</span></td>
+            <td><span class="status-badge ${badge}">${mC.text}</span></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function attachLogsListener(period) {
+      if (typeof unsubscribeLogs === "function") unsubscribeLogs();
+
+      const cutoff = periodCutoffMs(period);
+      const q = query(
+        logsBaseRef,
+        orderByChild("ts"),
+        startAt(cutoff),
+        limitToLast(period === "daily" ? 500 : period === "weekly" ? 1500 : 5000)
+      );
+
+      unsubscribeLogs = onValue(q, (snap) => {
+        const v = snap.val();
+        const arr = v ? Object.entries(v).map(([id, o]) => ({ id, ...o })) : [];
+        arr.sort((a,b)=>Number(a.ts)-Number(b.ts));
+
+        const { labels, moistureArr, rateArr, materialsArr } = buildBuckets(period, arr);
+        updateChartsFromBuckets(labels, moistureArr, rateArr, materialsArr);
+
+        const latest = arr.slice().sort((a,b)=>Number(b.ts)-Number(a.ts)).slice(0,8);
+        renderLogsTable(latest);
+
+        document.getElementById("logsInfo").textContent =
+          latest.length ? `Latest ${latest.length} logs (${period})` : `No logs found (${period})`;
+      }, (err) => {
+        console.error(err);
+        showNotification("Failed to load logs. Check Firebase rules.", "danger");
+      });
+    }
+
+    // ===================== Production History listener =====================
+    onValue(historyRef, (snap) => {
+      const v = snap.val();
+      const arr = v ? Object.entries(v).map(([id, o]) => ({ id, ...o })) : [];
+      arr.sort((a,b)=>Number(b.startTs ?? 0)-Number(a.startTs ?? 0));
+
+      const body = document.getElementById("historyBody");
+      if (arr.length === 0) {
+        body.innerHTML = `<tr><td colspan="5" style="color:#718096;">No production history yet. (Store it in /autobriq/history)</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = arr.slice(0, 20).map((h) => {
+        const status = (h.status || "Completed").toLowerCase();
+        const badge = status.includes("progress") || status.includes("processing")
+          ? "status-processing"
+          : "status-completed";
+
+        return `
+          <tr>
+            <td>${h.batchId ?? h.id}</td>
+            <td>${h.startTs ? fmtTime(Number(h.startTs)) : "--"}</td>
+            <td class="quantity-value">${h.quantity ?? "--"}</td>
+            <td>${h.durationMin != null ? `${h.durationMin} minutes` : (h.duration ?? "--")}</td>
+            <td><span class="status-badge ${badge}">${h.status ?? "Completed"}</span></td>
+          </tr>
+        `;
+      }).join("");
+    });
+
+    // ===================== DOM events =====================
+document.addEventListener("DOMContentLoaded", () => {
+  createCharts();
+
+  // ✅ bring back charts + logs listener
+  try {
+    attachLogsListener(currentPeriod);
+  } catch (e) {
+    console.error("attachLogsListener crashed:", e);
+    const tbody = document.getElementById("sensorLogsBody");
+    if (tbody) tbody.innerHTML = `<tr><td colspan="5" style="color:#718096;">Logs listener crashed. Check console.</td></tr>`;
+  }
+
+  document.querySelectorAll(".time-filter-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".time-filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+
+      currentPeriod = btn.dataset.period;
+      document.getElementById("periodInfo").textContent = btn.dataset.info;
+
+      try {
+        attachLogsListener(currentPeriod);
+      } catch (e) {
+        console.error("attachLogsListener crashed:", e);
+      }
+
+      showNotification(`Now showing ${currentPeriod} analytics`, "info");
+    });
+  });
+});
+
+  </script>
+</body>
+</html>
